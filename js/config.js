@@ -38,18 +38,6 @@ export const IMAGE_INDEX = {
   INNER_LAST: 7,
 };
 
-/** Reading order shared by the 3D spreads and the flat fullscreen viewer. */
-export const READING_ORDER = [
-  IMAGE_INDEX.COVER_FRONT,
-  IMAGE_INDEX.INNER_0,
-  IMAGE_INDEX.PHOTO_1,
-  IMAGE_INDEX.PHOTO_2,
-  IMAGE_INDEX.PHOTO_3,
-  IMAGE_INDEX.PHOTO_4,
-  IMAGE_INDEX.INNER_LAST,
-  IMAGE_INDEX.COVER_BACK,
-];
-
 export const PHYSICS = {
   SPRING: 70,
   DAMPING: 13,
@@ -116,6 +104,27 @@ export const PERF = {
 };
 
 export const FLAT = {
+  /** Page order in flat fullscreen (omits the inner logo filler page before the back cover). */
+  ORDER: [
+    IMAGE_INDEX.COVER_FRONT,
+    IMAGE_INDEX.INNER_0,
+    IMAGE_INDEX.PHOTO_1,
+    IMAGE_INDEX.PHOTO_2,
+    IMAGE_INDEX.PHOTO_3,
+    IMAGE_INDEX.PHOTO_4,
+    IMAGE_INDEX.COVER_BACK,
+  ],
+  /** Cover art is offset for the 3D spine; re-center it in flat fullscreen with matching edge gradient. */
+  COVER_FIT: {
+    [IMAGE_INDEX.COVER_FRONT]: {
+      shiftPct: -4.59,
+      bg: 'linear-gradient(#be3731, #b4302b 25%, #ac2d27 50%, #a72a24 75%, #9e241f)',
+    },
+    [IMAGE_INDEX.COVER_BACK]: {
+      shiftPct: 4.52,
+      bg: 'linear-gradient(#ae312b, #a92e29 25%, #a32924 50%, #9b2420 75%, #951f1d)',
+    },
+  },
   /** Peak rotation of a turning sheet, past 90deg so it visibly lands. */
   MAX_ROTATION_DEG: 105,
   FLIP_MS: 380,

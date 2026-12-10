@@ -1,7 +1,7 @@
-import { FLAT, IMAGE_FILES, PAGE_CANVAS, READING_ORDER } from './config.js';
+import { FLAT, IMAGE_FILES, PAGE_CANVAS } from './config.js';
 import { clamp, easeOutCubic, resolveSwipe, smoothstep } from './math.js';
 
-const LAST = READING_ORDER.length - 1;
+const LAST = FLAT.ORDER.length - 1;
 
 function prefersReducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,15 +37,20 @@ function fullscreenElement() {
   return document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
 }
 
-function createSheet(src, index) {
+function createSheet(imageIdx, index) {
   const el = document.createElement('div');
   el.className = 'fp';
-  el.style.zIndex = String(READING_ORDER.length - index);
+  el.style.zIndex = String(FLAT.ORDER.length - index);
   const img = document.createElement('img');
   img.decoding = 'async';
-  img.src = src;
+  img.src = IMAGE_FILES[imageIdx];
   img.alt = `Halaman ${index + 1}`;
   img.draggable = false;
+  const fit = FLAT.COVER_FIT[imageIdx];
+  if (fit) {
+    el.style.background = fit.bg;
+    img.style.transform = `translateX(${fit.shiftPct}%)`;
+  }
   const shade = document.createElement('i');
   el.append(img, shade);
   return { el, shade };
@@ -59,7 +64,7 @@ export function attachFlatViewer({ root, button, onToggle = () => {} }) {
   const sheetBox = root.querySelector('.sheet');
   root.style.setProperty('--page-w', String(PAGE_CANVAS.WIDTH));
   root.style.setProperty('--page-h', String(PAGE_CANVAS.HEIGHT));
-  const sheets = READING_ORDER.map((imageIdx, i) => createSheet(IMAGE_FILES[imageIdx], i));
+  const sheets = FLAT.ORDER.map((imageIdx, i) => createSheet(imageIdx, i));
   sheetBox.append(...sheets.map((s) => s.el));
 
   let active = false;

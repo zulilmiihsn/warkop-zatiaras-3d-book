@@ -265,6 +265,7 @@ body.flat-on #swipe {
 #flat .fp {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   transform-origin: left center;
   background: var(--cream);
   will-change: transform, opacity;
