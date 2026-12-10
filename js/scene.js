@@ -1,11 +1,13 @@
-import { CAMERA } from './config.js';
+import { CAMERA, LIGHTS, PERF } from './config.js';
 
-/** Renderer + scene + lights + floor. Numbers copied 1:1 from original. */
+const FULL_QUALITY = PERF.STEPS[0];
+
+/** Renderer, scene, lights and shadow floor. Light and shadow numbers define the approved look. */
 export function createStage(stageEl) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, FULL_QUALITY.PIXEL_CAP));
   renderer.shadowMap.enabled = true;
-  // PCF + radius agar tepi bayangan lembut dinamis, tidak kaku.
+  // PCF with a radius keeps shadow edges soft as pages move.
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -14,13 +16,13 @@ export function createStage(stageEl) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CAMERA.FOV, 1, CAMERA.NEAR, CAMERA.FAR);
 
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xd8cfc0, 0.6);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xd8cfc0, LIGHTS.HEMI);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xfff6e8, 0.55);
+  const key = new THREE.DirectionalLight(0xfff6e8, LIGHTS.KEY);
   key.position.set(-1.5, 12, 3);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(FULL_QUALITY.SHADOW, FULL_QUALITY.SHADOW);
   key.shadow.camera.left = -8;
   key.shadow.camera.right = 8;
   key.shadow.camera.top = 8;
@@ -32,7 +34,7 @@ export function createStage(stageEl) {
   key.shadow.radius = 6;
   scene.add(key);
 
-  // Isi lembut dari lawan arah agar relief timbul terbaca. Tanpa bayangan.
+  // Soft fill from the opposite side so the emboss reads. Casts no shadow.
   const fill = new THREE.DirectionalLight(0xfff0e0, 0.22);
   fill.position.set(3, 5, -4);
   scene.add(fill);
@@ -50,6 +52,7 @@ export function createStage(stageEl) {
   return { renderer, scene, camera, hemi, key, bookGroup };
 }
 
+/** Match the drawing buffer and projection to the current viewport. */
 export function fitStage(renderer, camera) {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;

@@ -18,7 +18,9 @@ export default [
       'prefer-const': 'error',
       eqeqeq: ['error', 'always'],
       'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
-      'no-magic-numbers': 'off',
+      'no-duplicate-imports': 'error',
+      'no-shadow': 'error',
+      'no-console': ['error', { allow: ['error'] }],
     },
   },
 ];

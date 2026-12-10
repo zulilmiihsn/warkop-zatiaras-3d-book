@@ -7,7 +7,7 @@ describe('mirror', () => {
     const src = readFileSync('js/book.js', 'utf8');
     assert.ok(src.includes('THREE.BackSide'));
     assert.ok(src.includes('THREE.FrontSide'));
-    // back material wajib mirror true seperti tex(f[1],1) asli
-    assert.ok(/paperMaterial\([\s\S]*?THREE\.BackSide[\s\S]*?true/.test(src));
+    assert.match(src, /setTexture\(leaf\.front,\s*toTexture\(renderer,\s*frontPainter,\s*false\)\)/);
+    assert.match(src, /setTexture\(leaf\.back,\s*toTexture\(renderer,\s*backPainter,\s*true\)\)/);
   });
 });

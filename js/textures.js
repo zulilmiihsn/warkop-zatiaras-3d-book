@@ -1,17 +1,19 @@
-import { TEXTURE_CANVAS, COLORS, IMAGE_INDEX } from './config.js';
+import { PAGE_CANVAS, COLORS, IMAGE_INDEX } from './config.js';
 
-const { FULL_W, FULL_H, PHOTO_W, PHOTO_H, COVER_W, COVER_H } = TEXTURE_CANVAS;
+const { WIDTH: W, HEIGHT: H } = PAGE_CANVAS;
 
-export function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
+// Cover finish. Numbers are part of the approved look; change only with a visual check.
+const COVER_TOOTH = { DARK_SPECKS: 6000, DARK_ALPHA: 0.05, LIGHT_SPECKS: 3000, LIGHT_ALPHA: 0.04 };
+const COVER_VIGNETTE = { CENTER_Y: 0.4, INNER_R: 250, OUTER_R: 950 };
+const COVER_HINGE = { INSET: 95, HALF_WIDTH: 14 };
+const SPINE_SHADE_SHARE = 0.19;
 
-/** Canvas -> THREE.CanvasTexture. Mipmap + anisotropi maks agar jauh tetap tajam. */
-export function toTexture(renderer, painter, mirrored) {
+/** Canvas painter -> THREE.CanvasTexture with mipmaps and max anisotropy so it stays sharp far away. */
+export function toTexture(renderer, paint, mirrored) {
   const canvas = document.createElement('canvas');
-  canvas.width = painter.width || FULL_W;
-  canvas.height = painter.height || FULL_H;
-  painter(canvas.getContext('2d'));
+  canvas.width = W;
+  canvas.height = H;
+  paint(canvas.getContext('2d'));
   const texture = new THREE.CanvasTexture(canvas);
   texture.encoding = THREE.sRGBEncoding;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -26,121 +28,106 @@ export function toTexture(renderer, painter, mirrored) {
   return texture;
 }
 
-/** Dark spine gradient. Pixel formula unchanged. */
-export function paintSpineShade(ctx, side, w, h) {
-  const grad = ctx.createLinearGradient(side === 'l' ? 0 : w, 0, side === 'l' ? w * 0.19 : w * 0.81, 0);
+/** 1x1 cream texture shown until real pages are painted. Shared, so it costs one upload. */
+export function createPlaceholderTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1;
+  canvas.height = 1;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = COLORS.CREAM;
+  ctx.fillRect(0, 0, 1, 1);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.encoding = THREE.sRGBEncoding;
+  return texture;
+}
+
+/** Dark gradient along the binding. `side` is the edge the spine sits on: 'l' or 'r'. */
+function paintSpineShade(ctx, side) {
+  const fromX = side === 'l' ? 0 : W;
+  const toX = side === 'l' ? W * SPINE_SHADE_SHARE : W * (1 - SPINE_SHADE_SHARE);
+  const grad = ctx.createLinearGradient(fromX, 0, toX, 0);
   grad.addColorStop(0, 'rgba(0,0,0,.3)');
   grad.addColorStop(0.3, 'rgba(0,0,0,.08)');
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillRect(0, 0, W, H);
 }
 
-function paintPaperBase(ctx, side, w = FULL_W, h = FULL_H) {
-  ctx.fillStyle = COLORS.CREAM;
-  ctx.fillRect(0, 0, w, h);
-  // Serat kertas dua lapis: bintik halus + serat panjang samar.
-  for (let i = 0; i < 18000; i++) {
-    ctx.fillStyle = 'rgba(150,100,60,' + Math.random() * 0.08 + ')';
-    ctx.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1);
-  }
-  for (let i = 0; i < 1200; i++) {
-    ctx.fillStyle = 'rgba(120,85,50,' + Math.random() * 0.06 + ')';
-    ctx.fillRect(Math.random() * w, Math.random() * h, 4 + Math.random() * 8, 1);
-  }
-  paintSpineShade(ctx, side, w, h);
-}
-
-/** Tooth halus cover agar cat tidak plastik. */
-function paintCoverTooth(ctx, w, h) {
-  for (let i = 0; i < 6000; i++) {
-    ctx.fillStyle = 'rgba(0,0,0,' + Math.random() * 0.05 + ')';
-    ctx.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1);
-  }
-  for (let i = 0; i < 3000; i++) {
-    ctx.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.04 + ')';
-    ctx.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1);
+function paintSpecks(ctx, count, rgb, maxAlpha) {
+  for (let i = 0; i < count; i++) {
+    ctx.fillStyle = `rgba(${rgb},${Math.random() * maxAlpha})`;
+    ctx.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 1);
   }
 }
 
-/** Cover painter kotak penuh 1:1, tanpa skala, tanpa potong. */
-export function coverPainter(images, isBack, bump = false) {
-  const paint = (ctx) => {
-    const side = isBack ? 'r' : 'l';
-    if (bump) {
-      ctx.fillStyle = COLORS.BUMP_GRAY;
-      ctx.fillRect(0, 0, FULL_W, FULL_H);
-    } else {
-      ctx.drawImage(images[isBack ? IMAGE_INDEX.COVER_BACK : IMAGE_INDEX.COVER_FRONT], 0, 0, FULL_W, FULL_H);
-      paintCoverTooth(ctx, FULL_W, FULL_H);
-      const vignette = ctx.createRadialGradient(FULL_W / 2, FULL_H * 0.4, 250, FULL_W / 2, FULL_H / 2, 950);
-      vignette.addColorStop(0, 'rgba(255,255,255,.07)');
-      vignette.addColorStop(1, 'rgba(0,0,0,.28)');
-      ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, FULL_W, FULL_H);
-      const edgeX = side === 'l' ? 95 : FULL_W - 95;
-      const edge = ctx.createLinearGradient(edgeX - 14, 0, edgeX + 14, 0);
-      edge.addColorStop(0, 'rgba(0,0,0,.45)');
-      edge.addColorStop(0.5, 'rgba(255,255,255,.14)');
-      edge.addColorStop(1, 'rgba(0,0,0,.3)');
-      ctx.fillStyle = edge;
-      ctx.fillRect(edgeX - 14, 0, 28, FULL_H);
-    }
+/** Fine tooth so the printed cover does not look like plastic. */
+function paintCoverTooth(ctx) {
+  paintSpecks(ctx, COVER_TOOTH.DARK_SPECKS, '0,0,0', COVER_TOOTH.DARK_ALPHA);
+  paintSpecks(ctx, COVER_TOOTH.LIGHT_SPECKS, '255,255,255', COVER_TOOTH.LIGHT_ALPHA);
+}
+
+function paintVignette(ctx) {
+  const { CENTER_Y, INNER_R, OUTER_R } = COVER_VIGNETTE;
+  const vignette = ctx.createRadialGradient(W / 2, H * CENTER_Y, INNER_R, W / 2, H / 2, OUTER_R);
+  vignette.addColorStop(0, 'rgba(255,255,255,.07)');
+  vignette.addColorStop(1, 'rgba(0,0,0,.28)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, W, H);
+}
+
+/** Pressed hinge groove of a hardcover, next to the spine. */
+function paintHinge(ctx, side) {
+  const { INSET, HALF_WIDTH } = COVER_HINGE;
+  const x = side === 'l' ? INSET : W - INSET;
+  const edge = ctx.createLinearGradient(x - HALF_WIDTH, 0, x + HALF_WIDTH, 0);
+  edge.addColorStop(0, 'rgba(0,0,0,.45)');
+  edge.addColorStop(0.5, 'rgba(255,255,255,.14)');
+  edge.addColorStop(1, 'rgba(0,0,0,.3)');
+  ctx.fillStyle = edge;
+  ctx.fillRect(x - HALF_WIDTH, 0, HALF_WIDTH * 2, H);
+}
+
+/** Cover stretched edge to edge, then tooth, vignette and hinge on top. */
+export function coverPainter(images, isBack) {
+  return (ctx) => {
+    ctx.drawImage(images[isBack ? IMAGE_INDEX.COVER_BACK : IMAGE_INDEX.COVER_FRONT], 0, 0, W, H);
+    paintCoverTooth(ctx);
+    paintVignette(ctx);
+    paintHinge(ctx, isBack ? 'r' : 'l');
   };
-  paint.width = COVER_W;
-  paint.height = COVER_H;
-  return paint;
 }
 
-/** Full-bleed photo page fitted with contain. */
-export function photoPainter(images, imageIdx, side) {
-  const paint = (ctx) => {
+/**
+ * Inner page fitted with `contain` on a cream sheet.
+ * `align` 'top' pins the art to the top edge, 'center' centers it vertically.
+ */
+export function pagePainter(images, imageIdx, side, align = 'center') {
+  return (ctx) => {
     ctx.fillStyle = COLORS.CREAM;
-    ctx.fillRect(0, 0, PHOTO_W, PHOTO_H);
+    ctx.fillRect(0, 0, W, H);
     const img = images[imageIdx];
-    const scale = Math.min(PHOTO_W / img.width, PHOTO_H / img.height);
-    ctx.drawImage(img, (PHOTO_W - img.width * scale) / 2, 0, img.width * scale, img.height * scale);
-    paintSpineShade(ctx, side, PHOTO_W, PHOTO_H);
+    const scale = Math.min(W / img.width, H / img.height);
+    const w = img.width * scale;
+    const h = img.height * scale;
+    const y = align === 'top' ? 0 : (H - h) / 2;
+    ctx.drawImage(img, (W - w) / 2, y, w, h);
+    paintSpineShade(ctx, side);
   };
-  paint.width = PHOTO_W;
-  paint.height = PHOTO_H;
-  return paint;
 }
 
-/** Full-bleed page kotak penuh 1:1 (img-0 dan img-7). */
-export function fullBleedPainter(images, imageIdx, side) {
-  const paint = (ctx) => {
-    ctx.fillStyle = COLORS.CREAM;
-    ctx.fillRect(0, 0, FULL_W, FULL_H);
-    const img = images[imageIdx];
-    const scale = Math.min(FULL_W / img.width, FULL_H / img.height);
-    ctx.drawImage(
-      img,
-      (FULL_W - img.width * scale) / 2,
-      (FULL_H - img.height * scale) / 2,
-      img.width * scale,
-      img.height * scale,
-    );
-    paintSpineShade(ctx, side, FULL_W, FULL_H);
-  };
-  paint.width = COVER_W;
-  paint.height = COVER_H;
-  return paint;
-}
-
+/** Load every image, decoded off the main thread before it is drawn. */
 export function loadImages(files) {
   return Promise.all(
-    files.map(
-      (src) =>
-        new Promise((resolve, reject) => {
-          const img = new Image();
-          img.onload = () => resolve(img);
-          img.onerror = () => reject(new Error('Gagal load ' + src));
-          img.src = src;
-        }),
-    ),
+    files.map(async (src) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+      try {
+        await img.decode();
+      } catch {
+        throw new Error('Failed to load ' + src);
+      }
+      return img;
+    }),
   );
 }
-
-// Unused legacy painters (inner/thanks) removed. They were dead code, never in spread map.
-export { paintPaperBase };

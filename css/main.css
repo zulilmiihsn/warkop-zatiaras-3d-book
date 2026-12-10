@@ -1,6 +1,10 @@
 :root {
-  --ui: rgba(0, 0, 0, 0.07);
   --ink: #2b2620;
+  --accent: #b8352e;
+  --cream: #fdeed7;
+  --surface: rgba(255, 255, 255, 0.72);
+  --border: rgba(43, 38, 32, 0.08);
+  --shadow: 0 6px 24px rgba(43, 38, 32, 0.12);
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -36,7 +40,8 @@ body {
   cursor: grab;
 }
 
-#stage.drag {
+#stage.drag,
+#flat.drag {
   cursor: grabbing;
 }
 
@@ -48,9 +53,8 @@ body {
   display: none;
   z-index: 20;
   pointer-events: none;
-  font-size: 44px;
   color: rgba(184, 53, 46, 0.85);
-  text-shadow: 0 2px 12px rgba(255, 255, 255, 0.9);
+  filter: drop-shadow(0 2px 10px rgba(255, 255, 255, 0.9));
 }
 
 #swipe.show {
@@ -59,8 +63,8 @@ body {
 }
 
 #swipe .hand {
-  display: inline-block;
-  transform: rotate(-70deg);
+  display: block;
+  transform: rotate(-35deg);
 }
 
 @keyframes swipeHint {
@@ -101,11 +105,11 @@ canvas {
   align-items: center;
   gap: 4px;
   pointer-events: auto;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(43, 38, 32, 0.08);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 6px;
-  box-shadow: 0 6px 24px rgba(43, 38, 32, 0.12);
+  box-shadow: var(--shadow);
   backdrop-filter: blur(10px);
   max-width: calc(100vw - 24px);
   overflow-x: auto;
@@ -126,6 +130,7 @@ canvas {
   flex: 0 0 auto;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -140,7 +145,7 @@ canvas {
 }
 
 #bar button:focus-visible {
-  outline: 2px solid #b8352e;
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -155,13 +160,12 @@ canvas {
   gap: 6px;
   padding: 10px 8px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(43, 38, 32, 0.08);
-  box-shadow: 0 6px 24px rgba(43, 38, 32, 0.12);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
   backdrop-filter: blur(10px);
   z-index: 10;
-  color: #b8352e;
-  font-size: 14px;
+  color: var(--accent);
   transition: opacity 0.6s;
 }
 
@@ -169,27 +173,127 @@ canvas {
   opacity: 0.1;
 }
 
-#bright span {
-  opacity: 0.55;
-  font-size: 12px;
-  line-height: 1;
+#bright .sun {
+  opacity: 0.65;
+  display: block;
 }
 
 #bright input[type='range'] {
   writing-mode: vertical-lr;
   direction: rtl;
-  -webkit-appearance: slider-vertical;
-  appearance: slider-vertical;
   width: 24px;
   height: 120px;
-  accent-color: #b8352e;
+  accent-color: var(--accent);
   cursor: pointer;
   background: transparent;
 }
 
+#fs {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  opacity: 0.15;
+  cursor: pointer;
+  z-index: 40;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    opacity 0.3s,
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#fs:active {
+  transform: scale(0.94);
+}
+
+#fs:focus-visible {
+  outline: 2px solid var(--accent);
+  opacity: 0.6;
+}
+
+#fs .i-exit,
+body.flat-on #fs .i-enter {
+  display: none;
+}
+
+body.flat-on #fs .i-exit {
+  display: block;
+}
+
+#flat {
+  --page-w: 1536;
+  --page-h: 2200;
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--cream);
+  perspective: 1800px;
+  touch-action: none;
+  cursor: grab;
+  align-items: center;
+  justify-content: center;
+}
+
+body.flat-on #flat {
+  display: flex;
+}
+
+body.flat-on #stage,
+body.flat-on #ui,
+body.flat-on #bright,
+body.flat-on #swipe {
+  display: none;
+}
+
+#flat .sheet {
+  position: relative;
+  height: min(100dvh, calc(100vw * var(--page-h) / var(--page-w)));
+  aspect-ratio: var(--page-w) / var(--page-h);
+  transform-style: preserve-3d;
+}
+
+#flat .fp {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: var(--cream);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+#flat .fp[hidden] {
+  display: none;
+}
+
+#flat .fp img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+#flat .fp i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgba(43, 38, 32, 0.7), rgba(43, 38, 32, 0));
+  opacity: 0;
+  pointer-events: none;
+}
+
 @media (max-width: 600px) {
   #bright {
-    top: calc(8px + env(safe-area-inset-top, 0px));
+    top: calc(52px + env(safe-area-inset-top, 0px));
     transform: none;
     right: 24px;
     padding: 8px 7px;
@@ -197,5 +301,17 @@ canvas {
 
   #bright input[type='range'] {
     height: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #swipe.show {
+    animation: none;
+  }
+
+  #bar button,
+  #bright,
+  #fs {
+    transition: none;
   }
 }

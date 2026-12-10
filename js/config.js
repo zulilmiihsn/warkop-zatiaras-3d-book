@@ -1,4 +1,4 @@
-/* Central tuning. Visual math unchanged. Edit here, nowhere else. */
+/* Central tuning. Every tunable number lives here; modules only read it. */
 
 export const BOOK = {
   LEAF_COUNT: 4,
@@ -8,34 +8,22 @@ export const BOOK = {
   STACK_GAP: 0.014,
   COVER_EXTRA_W: 0.03,
   COVER_EXTRA_H: 0.05,
-  COVER_STIFFNESS: 0.35,
   PAGE_STIFFNESS: 1,
 };
 
-export const TEXTURE_CANVAS = {
-  FULL_W: 1536,
-  FULL_H: 2200,
-  PHOTO_W: 1536,
-  PHOTO_H: 2200,
-  COVER_W: 1536,
-  COVER_H: 2200,
-  CORNER_RADIUS: 90,
-};
+/** Every page texture shares one canvas size, matching the source artwork ratio. */
+export const PAGE_CANVAS = { WIDTH: 1536, HEIGHT: 2200 };
 
-export const COLORS = {
-  CREAM: '#fdeed7',
-  BUMP_GRAY: '#555',
-};
+export const COLORS = { CREAM: '#fdeed7' };
 
-// Index order = original IMGS order. Bytes identical, only moved to files.
 export const IMAGE_FILES = [
   'assets/img-0.jpg',
   'assets/img-1.jpg',
   'assets/img-2.jpg',
   'assets/img-3.jpg',
   'assets/img-4.jpg',
-  'assets/img-5.jpg', // cover depan
-  'assets/img-6.jpg', // cover belakang
+  'assets/img-5.jpg',
+  'assets/img-6.jpg',
   'assets/img-7.jpg',
 ];
 
@@ -50,6 +38,18 @@ export const IMAGE_INDEX = {
   INNER_LAST: 7,
 };
 
+/** Reading order shared by the 3D spreads and the flat fullscreen viewer. */
+export const READING_ORDER = [
+  IMAGE_INDEX.COVER_FRONT,
+  IMAGE_INDEX.INNER_0,
+  IMAGE_INDEX.PHOTO_1,
+  IMAGE_INDEX.PHOTO_2,
+  IMAGE_INDEX.PHOTO_3,
+  IMAGE_INDEX.PHOTO_4,
+  IMAGE_INDEX.INNER_LAST,
+  IMAGE_INDEX.COVER_BACK,
+];
+
 export const PHYSICS = {
   SPRING: 70,
   DAMPING: 13,
@@ -57,6 +57,10 @@ export const PHYSICS = {
   SMOOTH_ZOOM: 0.18,
   SMOOTH_PAN: 0.25,
   SMOOTH_ANGLE: 0.06,
+  /** Curl strength follows page velocity: base + gain * clamp(v / VELOCITY_SCALE). */
+  CURL_BASE: 0.5,
+  CURL_GAIN: 0.7,
+  CURL_VELOCITY_SCALE: 3,
 };
 
 export const CAMERA = {
@@ -66,20 +70,42 @@ export const CAMERA = {
   PITCH_BASE: 1.25,
   FIT_CONSTANT: 0.3153,
   FIT_SPAN: 7,
+  /** Closed book needs this share of FIT_SPAN; opening adds the rest. */
+  CLOSED_SPAN: 0.52,
+  INITIAL_DISTANCE: 8,
 };
 
-export const ZOOM = { MIN: 1, MAX: 3.2, STEP: 1.25, DOUBLE_TAP: 2 };
+export const ZOOM = { MIN: 1, MAX: 3.2, STEP: 1.25, KEY_STEP: 1.2, RESET_EPSILON: 0.05 };
 
-// Emboss timbul halus dari tinta. Kecil saja agar mewah, tidak lebay.
+export const GESTURE = {
+  TAP_SLOP_PX: 5,
+  DOUBLE_TAP_MS: 320,
+  /** Above this zoom a one-finger drag pans instead of turning pages. */
+  PAN_ZOOM_THRESHOLD: 1.15,
+  /** Horizontal drag across this share of the viewport equals one page. */
+  PAGE_DRAG_SHARE: 0.3,
+  COMMIT_DISTANCE: 0.25,
+  COMMIT_VELOCITY: 0.45,
+  /** Screen y maps to world z with extra gain because the camera looks down at an angle. */
+  PAN_DEPTH_GAIN: 1.5,
+  PAN_LIMIT_PER_ZOOM: 1.6,
+  WHEEL_GAIN: 0.0015,
+  WHEEL_PINCH_GAIN: 0.01,
+  PARALLAX_YAW: 0.16,
+  PARALLAX_PITCH: 0.1,
+};
+
+export const LIGHTS = { HEMI: 0.6, KEY: 0.55 };
+
+// Subtle emboss from ink. Kept small so it reads premium, not plastic.
 export const EMBOSS = { COVER: 0.03, PAGE: 0.008 };
 
 export const PERF = {
-  TARGET_FPS: 60,
   LOW_FPS: 50,
   HIGH_FPS: 58,
   WINDOW_MS: 1500,
   COOLDOWN_MS: 2500,
-  // Index 0 = kualitas penuh. Floor dijaga agar jauh tetap tajam.
+  // Index 0 = full quality. The floor stays sharp from a distance.
   STEPS: [
     { PIXEL_CAP: 2, SHADOW: 2048 },
     { PIXEL_CAP: 1.75, SHADOW: 2048 },
@@ -88,3 +114,19 @@ export const PERF = {
     { PIXEL_CAP: 1.25, SHADOW: 512 },
   ],
 };
+
+export const FLAT = {
+  /** Peak rotation of a turning sheet, past 90deg so it visibly lands. */
+  MAX_ROTATION_DEG: 105,
+  FLIP_MS: 380,
+  MIN_FLIP_MS: 120,
+  /** Dragging this share of the page width turns one page. */
+  DRAG_SHARE: 0.85,
+  COMMIT_DISTANCE: 0.25,
+  COMMIT_VELOCITY: 0.4,
+  /** Turning sheet starts fading after this progress so the next page shows through. */
+  FADE_START: 0.7,
+  MAX_SHADE: 0.55,
+};
+
+export const UI = { SWIPE_HINT_MS: 2100, BRIGHTNESS_IDLE_MS: 1500 };
