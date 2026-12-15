@@ -20,7 +20,7 @@ describe('config', () => {
     assert.equal(FLAT.ORDER[0], IMAGE_INDEX.COVER_FRONT);
     assert.equal(FLAT.ORDER.at(-1), IMAGE_INDEX.COVER_BACK);
     assert.ok(!FLAT.ORDER.includes(IMAGE_INDEX.INNER_LAST));
-    assert.ok(FLAT.COVER_FIT[IMAGE_INDEX.COVER_FRONT].shiftPct < 0);
+    assert.equal(FLAT.COVER_FIT[IMAGE_INDEX.COVER_FRONT], undefined);
     assert.ok(FLAT.COVER_FIT[IMAGE_INDEX.COVER_BACK].shiftPct > 0);
   });
 

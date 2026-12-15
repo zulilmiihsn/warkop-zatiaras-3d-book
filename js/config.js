@@ -114,12 +114,8 @@ export const FLAT = {
     IMAGE_INDEX.PHOTO_4,
     IMAGE_INDEX.COVER_BACK,
   ],
-  /** Cover art is offset for the 3D spine; re-center it in flat fullscreen with matching edge gradient. */
+  /** Only the back cover has artwork offset for the 3D spine. */
   COVER_FIT: {
-    [IMAGE_INDEX.COVER_FRONT]: {
-      shiftPct: -4.59,
-      bg: 'linear-gradient(#be3731, #b4302b 25%, #ac2d27 50%, #a72a24 75%, #9e241f)',
-    },
     [IMAGE_INDEX.COVER_BACK]: {
       shiftPct: 4.52,
       bg: 'linear-gradient(#ae312b, #a92e29 25%, #a32924 50%, #9b2420 75%, #951f1d)',
